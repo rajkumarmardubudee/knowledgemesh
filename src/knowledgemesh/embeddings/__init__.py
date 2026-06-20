@@ -1,0 +1,1 @@
+"""Embedding bounded context."""

@@ -1,0 +1,39 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: knowledgemesh
+  namespace: knowledgemesh
+  labels:
+    app.kubernetes.io/name: knowledgemesh
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "25m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "120"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "120"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: knowledgemesh.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: knowledgemesh-web
+                port:
+                  name: http
+    - host: api.knowledgemesh.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: knowledgemesh-api
+                port:
+                  name: http
+  tls:
+    - hosts:
+        - knowledgemesh.example.com
+        - api.knowledgemesh.example.com
+      secretName: knowledgemesh-tls

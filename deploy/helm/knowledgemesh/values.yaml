@@ -1,0 +1,125 @@
+global:
+  imagePullSecrets: []
+  storageClassName: ""
+
+api:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ghcr.io/example/knowledgemesh-api
+    tag: "0.1.0"
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 8000
+  env:
+    KM_APP_NAME: "KnowledgeMesh API"
+    KM_APP_VERSION: "0.1.0"
+    KM_ENVIRONMENT: "prod"
+    KM_HOST: "0.0.0.0"
+    KM_PORT: "8000"
+    KM_LOG_LEVEL: "INFO"
+    KM_LOG_JSON: "true"
+    KM_DEBUG: "false"
+    KM_ALLOWED_ORIGINS: '["https://knowledgemesh.example.com"]'
+    KM_TRUSTED_HOSTS: '["api.knowledgemesh.example.com","knowledgemesh.example.com"]'
+    KM_AUTH_ENABLED: "false"
+    KM_ELASTICSEARCH_URL: "http://knowledgemesh-elasticsearch:9200"
+    KM_ELASTICSEARCH_VERIFY_CERTS: "false"
+    KM_TELEMETRY_ENABLED: "true"
+    KM_OTEL_SERVICE_NAME: "knowledgemesh-api"
+    KM_OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector.observability.svc.cluster.local:4317"
+    KM_OTEL_EXPORTER_OTLP_INSECURE: "true"
+    KM_METRICS_ENABLED: "true"
+    KM_METRICS_PATH: "/metrics"
+  secrets:
+    KM_AUTH_HS256_SECRET: ""
+    KM_OPENAI_EMBEDDING_API_KEY: ""
+    KM_INTERNAL_EMBEDDING_API_KEY: ""
+    KM_GITLAB_TOKEN: ""
+  resources:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 70
+    targetMemoryUtilizationPercentage: 80
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 1
+
+web:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ghcr.io/example/knowledgemesh-web
+    tag: "0.1.0"
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 3000
+  env:
+    NEXT_PUBLIC_KM_API_BASE_URL: "https://api.knowledgemesh.example.com"
+    NEXT_PUBLIC_KM_APP_NAME: "KnowledgeMesh"
+    NEXT_PUBLIC_KM_AUTH_ENABLED: "false"
+    AUTH_URL: "https://knowledgemesh.example.com"
+  secrets:
+    AUTH_SECRET: "replace-with-a-strong-random-secret"
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 750m
+      memory: 768Mi
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 70
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 1
+
+elasticsearch:
+  enabled: true
+  image:
+    repository: docker.elastic.co/elasticsearch/elasticsearch
+    tag: "9.0.0"
+    pullPolicy: IfNotPresent
+  replicas: 1
+  javaOpts: "-Xms1g -Xmx1g"
+  persistence:
+    enabled: true
+    size: 50Gi
+    accessModes:
+      - ReadWriteOnce
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1500Mi
+    limits:
+      cpu: "2"
+      memory: 2Gi
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "25m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "120"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "120"
+  webHost: knowledgemesh.example.com
+  apiHost: api.knowledgemesh.example.com
+  tls:
+    enabled: true
+    secretName: knowledgemesh-tls
+
+networkPolicy:
+  enabled: true
